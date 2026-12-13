@@ -1,0 +1,102 @@
+{
+ "model": "nvidia/Qwen3.6-35B-A3B-NVFP4",
+ "chars": 20000,
+ "rows": {
+  "csv": {
+   "tokens": 4041,
+   "ttft_first": 0.684,
+   "answer_first": "The main purpose of this file is to provide a module for reading, writing, and investigati",
+   "scale_files_written": 3,
+   "scale_bytes_written": 261120000,
+   "ttft_scale": 0.204,
+   "tokens_from_scale": 3264,
+   "answer_scale": "The main purpose of this file is to provide a module for reading, writing, and investigati",
+   "answer_fresh": "The main purpose of this file is to provide classes and functions for reading, writing, an",
+   "identical_to_first": true
+  },
+  "textwrap": {
+   "tokens": 4750,
+   "ttft_first": 0.76,
+   "answer_first": "The main purpose of this file is to provide text wrapping and filling functionality, inclu",
+   "scale_files_written": 4,
+   "scale_bytes_written": 348160000,
+   "ttft_scale": 0.173,
+   "tokens_from_scale": 4352,
+   "answer_scale": "The main purpose of this file is to provide text wrapping and filling functionality, inclu",
+   "answer_fresh": "The main purpose of this file is to provide text wrapping and filling functionality, inclu",
+   "identical_to_first": true
+  },
+  "heapq": {
+   "tokens": 5631,
+   "ttft_first": 0.915,
+   "answer_first": "The main purpose of this file is to implement the heap queue algorithm (priority queue) an",
+   "scale_files_written": 5,
+   "scale_bytes_written": 435200000,
+   "ttft_scale": 0.155,
+   "tokens_from_scale": 5440,
+   "answer_scale": "The main purpose of this file is to implement the heap queue algorithm, also known as a pr",
+   "answer_fresh": "The main purpose of this file is to implement the heap queue algorithm, providing a module",
+   "identical_to_first": false
+  },
+  "queue": {
+   "tokens": 2654,
+   "ttft_first": 0.404,
+   "answer_first": "The main purpose of this file is to provide a multi-producer, multi-consumer queue impleme",
+   "scale_files_written": 2,
+   "scale_bytes_written": 174080000,
+   "ttft_scale": 0.151,
+   "tokens_from_scale": 2176,
+   "answer_scale": "The main purpose of this file is to provide a multi-producer, multi-consumer queue impleme",
+   "answer_fresh": "The main purpose of this file is to implement a multi-producer, multi-consumer queue syste",
+   "identical_to_first": true
+  },
+  "statistics": {
+   "tokens": 5881,
+   "ttft_first": 0.927,
+   "answer_first": "The main purpose of this file is to provide a module for calculating basic statistics, inc",
+   "scale_files_written": 5,
+   "scale_bytes_written": 435200000,
+   "ttft_scale": 0.183,
+   "tokens_from_scale": 5440,
+   "answer_scale": "The main purpose of this file is to provide a module with functions for calculating basic ",
+   "answer_fresh": "The main purpose of this file is to provide a module with functions for calculating variou",
+   "identical_to_first": false
+  },
+  "fractions": {
+   "tokens": 5311,
+   "ttft_first": 0.817,
+   "answer_first": "The main purpose of this file is to implement the `Fraction` class, which provides infinit",
+   "scale_files_written": 4,
+   "scale_bytes_written": 348160000,
+   "ttft_scale": 0.224,
+   "tokens_from_scale": 4352,
+   "answer_scale": "The main purpose of this file is to implement the `Fraction` class, which provides infinit",
+   "answer_fresh": "The main purpose of this file is to implement the `Fraction` class, which provides infinit",
+   "identical_to_first": true
+  },
+  "random": {
+   "tokens": 5000,
+   "ttft_first": 0.771,
+   "answer_first": "The main purpose of this file is to provide a module for generating random numbers and sel",
+   "scale_files_written": 4,
+   "scale_bytes_written": 348160000,
+   "ttft_scale": 0.191,
+   "tokens_from_scale": 4352,
+   "answer_scale": "The main purpose of this file is to provide random variable generators for various data ty",
+   "answer_fresh": "The main purpose of this file is to provide a module for generating random numbers and sel",
+   "identical_to_first": false
+  },
+  "copy": {
+   "tokens": 2259,
+   "ttft_first": 0.366,
+   "answer_first": "The main purpose of this file is to provide generic shallow and deep copying operations fo",
+   "scale_files_written": 2,
+   "scale_bytes_written": 174080000,
+   "ttft_scale": 0.107,
+   "tokens_from_scale": 2176,
+   "answer_scale": "The main purpose of this file is to provide generic shallow and deep copying operations fo",
+   "answer_fresh": "The main purpose of this file is to provide generic shallow and deep copying operations fo",
+   "identical_to_first": true
+  }
+ }
+}

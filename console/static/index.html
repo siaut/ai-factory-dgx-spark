@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Factory Console – DGX Spark</title>
+<style>
+.viz-root, :root {
+  color-scheme: dark;
+  --bg: #111111;
+  --surface-1: #191919;
+  --surface-2: #222222;
+  --border: #2e2e2e;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #2a2a2a;
+  --series-1: #338ced;   /* blue  - categorical slot 1 (dark) */
+  --series-2: #e76624;   /* orange - categorical slot 2 (dark) */
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --accent: #76b900;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+  border-bottom: 1px solid var(--border); background: var(--surface-1); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+header .sub { color: var(--text-secondary); font-size: 12px; }
+nav { display: flex; gap: 4px; margin-left: auto; }
+nav button { background: none; border: 1px solid transparent; color: var(--text-secondary); padding: 6px 12px;
+  border-radius: 6px; cursor: pointer; font: inherit; }
+nav button.active { color: var(--text-primary); border-color: var(--border); background: var(--surface-2); }
+main { padding: 16px 20px 40px; max-width: 1500px; margin: 0 auto; }
+section { display: none; } section.active { display: block; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary);
+  margin: 22px 0 10px; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.tile .label { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .unit { font-size: 13px; color: var(--text-secondary); font-weight: 400; margin-left: 3px; }
+.tile .foot { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+.chart { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px 6px;
+  position: relative; }
+.chart .title { font-size: 13px; display: flex; justify-content: space-between; align-items: baseline; }
+.chart .title .now { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.chart canvas { width: 100%; height: 150px; display: block; margin-top: 6px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; display: none; white-space: nowrap; z-index: 3; }
+.cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; margin-top: 8px; }
+.core { height: 34px; border-radius: 4px; background: var(--surface-2); position: relative; overflow: hidden; }
+.core b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--series-1); border-radius: 4px 4px 0 0; }
+.core span { position: absolute; inset: 0; font-size: 10px; text-align: center; line-height: 34px; color: var(--text-primary); }
+table { width: 100%; border-collapse: collapse; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+th { color: var(--text-secondary); font-weight: 500; background: var(--surface-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: none; }
+input, select { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 10px; font: inherit; }
+button.btn { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+button.btn.primary { background: #2a4d10; border-color: var(--accent); }
+button.btn.danger { border-color: #6b2525; }
+button.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); }
+.status.good::before { background: var(--good); } .status.warning::before { background: var(--warning); }
+.status.critical::before { background: var(--critical); }
+.bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; min-width: 120px; }
+.bar b { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
+pre.logs { background: #0c0c0c; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 11.5px;
+  max-height: 420px; overflow: auto; white-space: pre-wrap; color: #cfcfcf; }
+.muted { color: var(--text-secondary); }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.toast { position: fixed; right: 20px; bottom: 20px; background: var(--surface-2); border: 1px solid var(--border);
+  padding: 10px 14px; border-radius: 8px; display: none; max-width: 480px; z-index: 10; }
+a { color: var(--series-1); }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <div>
+    <h1>AI Factory Console</h1>
+    <div class="sub" id="hdr-sub">DGX Spark · Dynamo + vLLM · IBM Storage Scale</div>
+  </div>
+  <nav>
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="models">Models</button>
+    <button data-tab="serving">Serving</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+<main>
+<!-- ============================================================ OVERVIEW -->
+<section id="overview" class="active">
+  <h2>Inference</h2>
+  <div class="tiles">
+    <div class="tile"><div class="label">Model serving</div><div class="value" id="t-model" style="font-size:15px;margin-top:6px">–</div><div class="foot" id="t-model-state"></div></div>
+    <div class="tile"><div class="label">Generation throughput</div><div class="value" id="t-tps">–<span class="unit">tok/s</span></div><div class="foot" id="t-ptps"></div></div>
+    <div class="tile"><div class="label">Time to first token</div><div class="value" id="t-ttft">–<span class="unit">ms</span></div><div class="foot">avg over last sample</div></div>
+    <div class="tile"><div class="label">Inter-token latency</div><div class="value" id="t-itl">–<span class="unit">ms</span></div><div class="foot" id="t-e2e"></div></div>
+    <div class="tile"><div class="label">Requests running / waiting</div><div class="value" id="t-req">–</div><div class="foot" id="t-rps"></div></div>
+    <div class="tile"><div class="label">GPU KV cache used</div><div class="value" id="t-kv">–<span class="unit">%</span></div><div class="foot" id="t-pc"></div></div>
+  </div>
+
+  <h2>GPU · CPU · Memory</h2>
+  <div class="tiles">
+    <div class="tile"><div class="label" id="t-gpuname">GPU</div><div class="value" id="t-gpu">–<span class="unit">%</span></div><div class="foot" id="t-gpu-foot"></div></div>
+    <div class="tile"><div class="label">GPU power</div><div class="value" id="t-pwr">–<span class="unit">W</span></div><div class="foot" id="t-clk"></div></div>
+    <div class="tile"><div class="label">GPU temperature</div><div class="value" id="t-temp">–<span class="unit">°C</span></div><div class="foot" id="t-temp-foot"></div></div>
+    <div class="tile"><div class="label">CPU (20 cores)</div><div class="value" id="t-cpu">–<span class="unit">%</span></div><div class="foot" id="t-load"></div></div>
+    <div class="tile"><div class="label">Unified memory used</div><div class="value" id="t-mem">–<span class="unit">GB</span></div><div class="foot" id="t-mem-foot"></div></div>
+    <div class="tile"><div class="label">Network (host)</div><div class="value" id="t-net" style="font-size:18px;margin-top:6px">–</div><div class="foot">rx / tx, physical interfaces</div></div>
+  </div>
+
+  <h2>Storage · models in Scale CES S3, streamed into vLLM (Run:ai Model Streamer) · KV cache on IBM Storage Scale</h2>
+  <div class="tiles">
+    <div class="tile"><div class="label">Model store (S3)</div><div class="value" id="t-s3">–<span class="unit">GB</span></div><div class="foot" id="t-s3-foot"></div></div>
+    <div class="tile"><div class="label">KV cache on Scale</div><div class="value" id="t-kvdisk">–<span class="unit">GB</span></div><div class="foot" id="t-kvdisk-foot"></div></div>
+    <div class="tile"><div class="label">Scale fs2 free space</div><div class="value" id="t-fsfree">–<span class="unit">GB</span></div><div class="foot" id="t-fsfree-foot"></div></div>
+    <div class="tile"><div class="label">LMCache</div><div class="value" id="t-lmc" style="font-size:15px;margin-top:6px">–</div><div class="foot" id="t-lmc-foot">KV offload: CPU → /ibm/fs2/cache</div></div>
+  </div>
+
+  <h2>Last 15 minutes</h2>
+  <div class="charts" id="charts"></div>
+
+  <h2>CPU cores</h2>
+  <div class="card"><div class="cores" id="cores"></div></div>
+</section>
+
+<!-- ============================================================ MODELS -->
+<section id="models">
+  <h2>Download from Hugging Face</h2>
+  <div class="card">
+    <div class="row">
+      <input id="q" placeholder="Search text-generation models, e.g. qwen3, llama, mistral" style="flex:1;min-width:280px">
+      <button class="btn" id="btn-search">Search</button>
+      <span class="muted">or exact repo id:</span>
+      <input id="repo" placeholder="org/model" style="width:260px">
+      <button class="btn" id="btn-info">Check</button>
+    </div>
+    <div id="info" style="margin-top:12px"></div>
+    <div id="results" style="margin-top:12px"></div>
+  </div>
+  <h2>Model store · <span id="store-path" class="muted" style="text-transform:none">S3</span></h2>
+  <div id="model-list"></div>
+</section>
+
+<!-- ============================================================ SERVING -->
+<section id="serving">
+  <div class="grid2">
+    <div>
+      <h2>Dynamo deployment</h2>
+      <div class="card" id="serve-summary">–</div>
+      <h2>Run a model in vLLM</h2>
+      <div class="card">
+        <div class="row"><label style="width:190px">Model</label><select id="s-model" style="flex:1"></select></div>
+        <div class="row" style="margin-top:8px"><label style="width:190px">GPU memory share</label><input id="s-gmu" type="number" step="0.01" min="0.1" max="0.8" value="0.30" style="width:90px"><span class="muted" id="s-gmu-hint">of 121 GB unified memory</span></div>
+        <div class="row" style="margin-top:8px"><label style="width:190px">Max context length</label><input id="s-mml" type="number" step="1024" value="32768" style="width:110px"></div>
+        <div class="row" style="margin-top:8px"><label style="width:190px">LMCache CPU tier (GB)</label><input id="s-cpu" type="number" value="8" style="width:90px"></div>
+        <div class="row" style="margin-top:8px"><label style="width:190px">KV cache on Scale</label><select id="s-disk" style="width:90px"><option value="40">on</option><option value="0">off</option></select><span class="muted">/ibm/fs2/cache/vllm-kv · persistent, shared</span></div>
+        <div class="row" style="margin-top:8px"><label style="width:190px">LMCache mode</label><select id="s-lmode" style="width:160px"><option value="server">separate server</option><option value="inprocess">in-process (corrupts KV)</option></select><span class="muted">server: LMCache server next to vLLM (multi-process mode)</span></div>
+        <div class="row" style="margin-top:8px"><label style="width:190px">Eager mode</label><input id="s-eager" type="checkbox"><span class="muted">skip CUDA graphs (faster start, slower decode)</span></div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="btn-serve">Deploy / switch model</button><button class="btn danger" id="btn-stop">Stop serving</button></div>
+      </div>
+      <h2>Endpoints</h2>
+      <div class="card" id="endpoints"></div>
+    </div>
+    <div>
+      <h2>Pods</h2>
+      <div id="pods"></div>
+      <h2>Worker log (last 60 lines)</h2>
+      <pre class="logs" id="logs">–</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SETTINGS -->
+<section id="settings">
+  <h2>Hugging Face access token</h2>
+  <div class="card">
+    <p class="muted" style="margin-top:0">Needed only for gated models (Llama, Gemma, …). Stored as the Kubernetes secret
+      <code>hf-token-secret</code> in namespace <code>aifactory</code> on this node.</p>
+    <div id="tok-state" class="muted">–</div>
+    <div class="row" style="margin-top:10px">
+      <input id="tok" type="password" placeholder="hf_…" style="width:360px" autocomplete="off">
+      <button class="btn primary" id="btn-tok">Save token</button>
+      <button class="btn danger" id="btn-tok-del">Remove</button>
+    </div>
+  </div>
+  <h2>KV cache on IBM Storage Scale</h2>
+  <div class="card">
+    <p class="muted" style="margin-top:0">LMCache KV chunks stored in <code id="kvc-path">–</code>. Clearing only costs
+      recomputation: prompts are processed again the next time they are seen. Not possible while a model runs with
+      <i>KV cache on Scale</i> on.</p>
+    <div id="kvc-list" class="muted">–</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn danger" id="btn-kvc-all">Clear all KV cache on Scale</button>
+      <button class="btn" id="btn-kvc-refresh">Refresh</button>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const fmt = (v, d = 0) => (v === null || v === undefined || isNaN(v)) ? "–" : Number(v).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
+const GB = (b) => b == null ? null : b / 1e9;
+const bytesRate = (b) => b == null ? "–" : b >= 1e9 ? fmt(b / 1e9, 2) + " GB/s" : b >= 1e6 ? fmt(b / 1e6, 1) + " MB/s" : fmt(b / 1e3, 0) + " kB/s";
+const css = (v) => getComputedStyle(document.body).getPropertyValue(v).trim();
+function toast(msg, ms = 4000) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+async function loadKvCache() {
+  try {
+    const k = await api("/api/kvcache");
+    $("#kvc-path").textContent = k.path;
+    const busy = k.in_use_by ? `disabled title="${k.in_use_by} is using the Scale tier"` : "";
+    $("#kvc-list").innerHTML = (k.in_use_by ? `<div style="margin-bottom:6px"><span class="status warning">in use by ${k.in_use_by}</span></div>` : "") +
+      (k.models.length ? `<table><tr><th>Model</th><th class="num">Chunk files</th><th class="num">Size</th><th></th></tr>${k.models.map(m =>
+        `<tr><td>${m.model}</td><td class="num">${fmt(m.files)}</td><td class="num">${fmt(GB(m.bytes), 2)} GB</td>
+         <td style="text-align:right"><button class="btn danger" ${busy} onclick="clearKv('${m.model}')">Clear</button></td></tr>`).join("")}
+        <tr><td><b>Total</b></td><td class="num"><b>${fmt(k.files)}</b></td><td class="num"><b>${fmt(GB(k.bytes), 2)} GB</b></td><td></td></tr></table>`
+        : "The KV cache on Scale is empty.");
+    $("#btn-kvc-all").disabled = !!k.in_use_by || !k.files;
+  } catch (e) { $("#kvc-list").textContent = e.message; }
+}
+async function clearKv(model) {
+  if (!confirm(model ? `Delete the KV cache of ${model} on Scale?` : "Delete the whole KV cache on Scale (all models)?")) return;
+  try { const r = await api("/api/kvcache/clear", {method: "POST", body: JSON.stringify({model: model || ""})});
+        toast(`Cleared ${fmt(r.files)} files (${fmt(GB(r.bytes), 2)} GB)`); }
+  catch (e) { toast(e.message, 7000); }
+  loadKvCache();
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body;
+}
+function setVal(id, v, unit) { const el = $(id); el.innerHTML = `${v}<span class="unit">${unit}</span>`; }
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === b.dataset.tab));
+  if (b.dataset.tab === "models") loadModels();
+  if (b.dataset.tab === "serving") loadServing();
+  if (b.dataset.tab === "settings") { loadToken(); loadKvCache(); }
+});
+
+// ---------------------------------------------------------------- line charts (canvas)
+// One measure per chart (single y-axis). Single-series charts carry no legend;
+// the two-series network chart has a legend + end labels.
+const CHARTS = [
+  {id: "gen_tps", title: "Generation throughput", unit: "tok/s", series: [{k: "gen_tps", name: "tok/s"}], min0: true},
+  {id: "ttft_ms", title: "Time to first token", unit: "ms", series: [{k: "ttft_ms", name: "TTFT"}], min0: true},
+  {id: "itl_ms", title: "Inter-token latency", unit: "ms", series: [{k: "itl_ms", name: "ITL"}], min0: true},
+  {id: "kv_usage", title: "GPU KV cache used", unit: "%", series: [{k: "kv_usage", name: "KV"}], max: 100},
+  {id: "gpu_util", title: "GPU utilization", unit: "%", series: [{k: "gpu_util", name: "GPU"}], max: 100},
+  {id: "gpu_power", title: "GPU power", unit: "W", series: [{k: "gpu_power", name: "Power"}], min0: true},
+  {id: "cpu", title: "CPU utilization", unit: "%", series: [{k: "cpu", name: "CPU"}], max: 100},
+  {id: "mem_used", title: "Unified memory used", unit: "GB", series: [{k: "mem_used", name: "Used", scale: 1e-9}], max: 128},
+  {id: "net", title: "Network throughput", unit: "MB/s", series: [{k: "net_rx", name: "rx", scale: 1e-6}, {k: "net_tx", name: "tx", scale: 1e-6}], min0: true},
+  {id: "kv_disk", title: "KV cache on Scale (fs2)", unit: "GB", series: [{k: "kv_disk", name: "KV on disk", scale: 1e-9}], min0: true},
+];
+const SERIES_COLORS = ["--series-1", "--series-2"];
+let HIST = [];
+
+function buildCharts() {
+  const wrap = $("#charts");
+  for (const c of CHARTS) {
+    const el = document.createElement("div");
+    el.className = "chart";
+    el.innerHTML = `<div class="title"><span>${c.title}</span><span class="now" id="now-${c.id}"></span></div>
+      <canvas id="cv-${c.id}"></canvas>${c.series.length > 1 ? `<div class="legend">${c.series.map((s, i) => `<span><i style="background:var(${SERIES_COLORS[i]})"></i>${s.name}</span>`).join("")}</div>` : ""}
+      <div class="tip" id="tip-${c.id}"></div>`;
+    wrap.appendChild(el);
+    const cv = el.querySelector("canvas");
+    cv.addEventListener("mousemove", (e) => { c.hover = e.offsetX; drawChart(c); });
+    cv.addEventListener("mouseleave", () => { c.hover = null; drawChart(c); });
+  }
+}
+
+function drawChart(c) {
+  const cv = $("#cv-" + c.id), tip = $("#tip-" + c.id);
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const padL = 40, padR = c.series.length > 1 ? 26 : 8, padT = 6, padB = 18;
+  const pts = HIST;
+  if (!pts.length) return;
+  const t1 = pts[pts.length - 1].t, t0 = t1 - 900;
+  const vals = c.series.map(s => pts.map(p => p[s.k] == null ? null : p[s.k] * (s.scale || 1)));
+  let ymax = c.max || Math.max(1e-9, ...vals.flat().filter(v => v != null));
+  if (!c.max) { const mag = Math.pow(10, Math.floor(Math.log10(ymax))); ymax = Math.ceil(ymax / mag * 1.1) * mag || 1; }
+  const x = (t) => padL + (t - t0) / 900 * (W - padL - padR), y = (v) => padT + (1 - v / ymax) * (H - padT - padB);
+  // recessive grid + axis labels (text inks only)
+  g.strokeStyle = css("--grid"); g.lineWidth = 1; g.fillStyle = css("--text-secondary"); g.font = "10px system-ui";
+  for (let i = 0; i <= 3; i++) { const v = ymax * i / 3, yy = Math.round(y(v)) + .5;
+    g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
+    g.textAlign = "right"; g.fillText(fmt(v, v < 10 && ymax < 10 ? 1 : 0), padL - 5, yy + 3); }
+  g.textAlign = "left"; g.fillText("-15 min", padL, H - 4); g.textAlign = "right"; g.fillText("now", W - padR, H - 4);
+  // 2px lines
+  c.series.forEach((s, i) => {
+    g.strokeStyle = css(SERIES_COLORS[i]); g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
+    let pen = false;
+    pts.forEach((p, j) => { const v = vals[i][j]; if (v == null || p.t < t0) { pen = false; return; }
+      pen ? g.lineTo(x(p.t), y(v)) : g.moveTo(x(p.t), y(v)); pen = true; });
+    g.stroke();
+    // end label for multi-series (identity not by color alone)
+    if (c.series.length > 1) { const lv = [...vals[i]].reverse().find(v => v != null);
+      if (lv != null) { g.fillStyle = css("--text-secondary"); g.textAlign = "left"; g.fillText(s.name, W - padR + 3, y(lv) + 3 + (i ? 9 : 0)); } }
+  });
+  const last = vals.map(v => [...v].reverse().find(z => z != null));
+  $("#now-" + c.id).textContent = last.map((v, i) => (c.series.length > 1 ? c.series[i].name + " " : "") + fmt(v, v != null && v < 10 ? 2 : 0)).join(" · ") + " " + c.unit;
+  // hover: crosshair + tooltip + 8px markers with surface ring
+  if (c.hover != null && c.hover > padL) {
+    const tt = t0 + (c.hover - padL) / (W - padL - padR) * 900;
+    let j = 0, best = 1e18; pts.forEach((p, k) => { const d = Math.abs(p.t - tt); if (d < best) { best = d; j = k; } });
+    const px = x(pts[j].t);
+    g.strokeStyle = css("--text-secondary"); g.lineWidth = 1; g.beginPath(); g.moveTo(px + .5, padT); g.lineTo(px + .5, H - padB); g.stroke();
+    let html = `<div class="muted">${new Date(pts[j].t * 1000).toLocaleTimeString()}</div>`;
+    c.series.forEach((s, i) => { const v = vals[i][j]; if (v == null) return;
+      g.fillStyle = css("--surface-1"); g.beginPath(); g.arc(px, y(v), 6, 0, 7); g.fill();
+      g.fillStyle = css(SERIES_COLORS[i]); g.beginPath(); g.arc(px, y(v), 4, 0, 7); g.fill();
+      html += `<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(${SERIES_COLORS[i]});margin-right:5px"></i>${s.name}: <b>${fmt(v, v < 10 ? 2 : 1)}</b> ${c.unit}</div>`; });
+    tip.innerHTML = html; tip.style.display = "block";
+    const left = Math.min(px + 14, W - 150); tip.style.left = left + "px"; tip.style.top = "30px";
+  } else tip.style.display = "none";
+}
+
+// ---------------------------------------------------------------- overview refresh
+async function refresh() {
+  let d;
+  try { d = await api("/api/metrics"); } catch (e) { return; }
+  HIST = d.history; const L = d.latest; if (!L || !L.gpu) return;
+  const g = L.gpu, llm = L.llm || {}, m = L.mem || {}, st = L.storage || {};
+  $("#t-gpuname").textContent = (g.name || "GPU") + " utilization";
+  setVal("#t-gpu", fmt(g.util), "%");
+  $("#t-gpu-foot").innerHTML = g.up ? `<span class="status good">driver up</span> · ${fmt(g.procs)} compute proc` : `<span class="status critical">GPU not reachable</span>`;
+  setVal("#t-pwr", fmt(g.power, 1), "W"); $("#t-clk").textContent = `SM clock ${fmt(g.sm_clock_mhz)} MHz`;
+  setVal("#t-temp", fmt(g.temp), "°C");
+  $("#t-temp-foot").innerHTML = g.temp >= 85 ? `<span class="status critical">hot</span>` : g.temp >= 75 ? `<span class="status warning">warm</span>` : `<span class="status good">normal</span>`;
+  setVal("#t-cpu", fmt(L.cpu.total), "%"); $("#t-load").textContent = "load " + (L.load || []).map(v => fmt(v, 2)).join(" / ");
+  setVal("#t-mem", fmt(GB(m.used), 1), "GB"); $("#t-mem-foot").textContent = `of ${fmt(GB(m.total), 0)} GB · ${fmt(GB(m.available), 1)} GB available`;
+  $("#t-net").textContent = `${bytesRate(L.net.rx_Bps)} / ${bytesRate(L.net.tx_Bps)}`;
+  // inference
+  setVal("#t-tps", fmt(llm.gen_tps, 1), "tok/s"); $("#t-ptps").textContent = llm.prompt_tps != null ? `prefill ${fmt(llm.prompt_tps, 0)} tok/s` : (llm.scraped ? "" : "no Dynamo metrics yet");
+  setVal("#t-ttft", fmt(llm.ttft_ms, 0), "ms"); setVal("#t-itl", fmt(llm.itl_ms, 1), "ms");
+  $("#t-e2e").textContent = llm.e2e_s != null ? `end-to-end ${fmt(llm.e2e_s, 2)} s` : "";
+  $("#t-req").textContent = `${fmt(llm.running)} / ${fmt(llm.waiting)}`;
+  $("#t-rps").textContent = llm.totals && llm.totals.requests != null ? `${fmt(llm.totals.requests)} completed · ${fmt(llm.rps, 2)} req/s` : "";
+  setVal("#t-kv", fmt(llm.kv_usage, 1), "%");
+  $("#t-pc").textContent = llm.prefix_hit_total != null ? `prefix-cache hit rate ${fmt(llm.prefix_hit_total, 1)}%` : "";
+  // storage
+  const sm = st.models || {}, sk = st.kvcache || {};
+  const s3s = st.s3 || {};
+  if (s3s.error) { setVal("#t-s3", "–", "GB"); $("#t-s3-foot").innerHTML = `<span class="status critical">S3 error</span> ${s3s.error.slice(0, 60)}`; }
+  else { setVal("#t-s3", fmt(GB(s3s.used_by_dir), 1), "GB"); $("#t-s3-foot").textContent = s3s.path ? `${s3s.path} · ${fmt(s3s.models)} models · ${fmt(s3s.files)} objects` : ""; }
+  setVal("#t-kvdisk", fmt(GB(sk.used_by_dir), 2), "GB");
+  $("#t-kvdisk-foot").textContent = `${fmt(sk.files)} chunk files · ${sk.write_Bps != null ? bytesRate(sk.write_Bps) + " growth" : ""}`;
+  setVal("#t-fsfree", fmt(GB(sk.fs_free), 0), "GB"); $("#t-fsfree-foot").textContent = `of ${fmt(GB(sk.fs_total), 0)} GB · local disk free ${fmt(GB(sm.fs_free), 0)} GB`;
+  const lmc = llm.lmcache || {}, lk = Object.keys(lmc);
+  if (lk.length) {
+    const hit = lmc["lmcache:num_hit_tokens_total"] ?? lmc["lmcache:num_hit_tokens"], req = lmc["lmcache:num_requested_tokens_total"] ?? lmc["lmcache:num_requested_tokens"];
+    $("#t-lmc").textContent = hit != null && req ? `${fmt(100 * hit / req, 1)}% token hit` : `${lk.length} metrics`;
+    $("#t-lmc-foot").textContent = hit != null ? `${fmt(hit)} of ${fmt(req)} prompt tokens from cache` : "KV offload: CPU → /ibm/fs2/cache";
+  } else $("#t-lmc").textContent = llm.scraped ? "active (no hits yet)" : "–";
+  // cores (sequential magnitude, one hue)
+  const cores = L.cpu.cores || [];
+  $("#cores").innerHTML = cores.map((v, i) => `<div class="core" title="cpu${i}: ${fmt(v, 1)}%"><b style="height:${Math.min(100, v)}%;opacity:${0.35 + 0.65 * v / 100}"></b><span>${fmt(v)}</span></div>`).join("");
+  CHARTS.forEach(drawChart);
+  if (!refresh._s || Date.now() - refresh._s > 10000) { refresh._s = Date.now(); updateHeader(); }
+}
+async function updateHeader() {
+  try { const s = await api("/api/serve/status"); const dep = s.deployment;
+    $("#t-model").textContent = dep ? dep.repo_id : "none";
+    const w = s.pods.find(p => p.component === "worker" || p.name.includes("worker"));
+    $("#t-model-state").innerHTML = !dep ? `<span class="status">not deployed</span>` : (w && w.ready && s.api_models && s.api_models.length) ? `<span class="status good">serving</span>` : `<span class="status warning">${w ? (w.state || w.phase) : "starting"}</span>`;
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- models
+function gb(b) { return b == null ? "–" : fmt(b / 1e9, b < 1e10 ? 2 : 1) + " GB"; }
+async function search() {
+  $("#results").innerHTML = '<span class="muted">Searching…</span>';
+  try { const rows = await api("/api/hf/search?q=" + encodeURIComponent($("#q").value));
+    $("#results").innerHTML = `<table><tr><th>Model</th><th class="num">Downloads</th><th class="num">Likes</th><th>Access</th><th></th></tr>${rows.map(r => `
+      <tr><td><a href="https://huggingface.co/${r.id}" target="_blank" rel="noopener">${r.id}</a></td><td class="num">${fmt(r.downloads)}</td><td class="num">${fmt(r.likes)}</td>
+      <td>${r.gated ? '<span class="status warning">gated</span>' : '<span class="status good">public</span>'}</td>
+      <td><button class="btn" onclick="checkModel('${r.id}')">Details</button></td></tr>`).join("")}</table>`;
+  } catch (e) { $("#results").innerHTML = `<span class="status critical">${e.message}</span>`; }
+}
+async function checkModel(id) {
+  $("#info").innerHTML = '<span class="muted">Loading model details…</span>';
+  try { const i = await api("/api/hf/info?id=" + encodeURIComponent(id));
+    const fits = i.params ? (i.params * 2 / 1e9) : null;
+    $("#info").innerHTML = `<div class="card" style="background:var(--surface-2)"><div class="row" style="justify-content:space-between">
+      <div><b>${i.id}</b> <span class="muted">${i.model_type || ""} ${(i.architectures || []).join(", ")}</span></div>
+      <button class="btn primary" onclick="startDownload('${i.id}')" ${i.has_safetensors ? "" : "disabled"}>Download</button></div>
+      <div class="muted" style="margin-top:6px">Download size <b style="color:var(--text-primary)">${gb(i.download_bytes)}</b> · ${i.params ? fmt(i.params / 1e9, 1) + "B parameters" : "parameters n/a"} · ${(i.dtypes || []).join(", ")} · ${i.file_count} files · license ${i.license || "n/a"}
+      ${i.gated ? ' · <span class="status warning">gated — token required</span>' : ""}${i.has_safetensors ? "" : ' · <span class="status critical">no safetensors weights</span>'}
+      ${fits && fits > 60 ? ' · <span class="status warning">large for the default 55% GPU share</span>' : ""}</div></div>`;
+  } catch (e) { $("#info").innerHTML = `<span class="status critical">${e.message}</span>`; }
+}
+async function startDownload(id) {
+  try { await api("/api/models/download", {method: "POST", body: JSON.stringify({id})}); toast("Download started: " + id); loadModels(); }
+  catch (e) { toast("Download failed: " + e.message, 7000); }
+}
+async function loadModels() {
+  const rows = await api("/api/models");
+  const el = $("#model-list");
+  if (!rows.length) { el.innerHTML = '<div class="card muted">No models yet. Search above and download one.</div>'; }
+  else el.innerHTML = `<table><tr><th>Model</th><th class="num">Size</th><th>Status</th><th></th></tr>${rows.map(r => {
+    const d = r.download; let status;
+    const busy = d && (d.state === "downloading" || d.state === "uploading");
+    if (busy) { const p = d.total ? Math.min(100, 100 * d.bytes / d.total) : 0;
+      const what = d.state === "uploading" ? "uploading to S3" : "HF → S3";
+      const files = d.files ? ` · ${fmt((d.files_done || 0) + (d.skipped || 0))}/${fmt(d.files)} files` : "";
+      status = `<div class="row"><div class="bar" style="width:160px"><b style="width:${p}%"></b></div><span class="muted">${what} ${fmt(p, 0)}% · ${bytesRate(d.Bps)}${files}</span></div>`
+        + (d.waiting_for_disk ? '<div><span class="status warning">waiting for local disk space</span></div>' : ""); }
+    else if (d && d.state === "failed") status = `<span class="status critical" title="${(d.error || "").replace(/"/g, "'")}">transfer failed</span>`;
+    else if (r.local_only) status = '<span class="status warning">local copy only — not in S3</span>';
+    else if (r.interrupted) status = '<span class="status warning">download interrupted</span>';
+    else if (r.serving) status = '<span class="status good">serving in vLLM</span>';
+    else status = r.complete ? '<span class="status good">in S3</span>' : '<span class="status warning">incomplete upload</span>';
+    return `<tr><td>${r.repo_id}<div class="muted" style="font-size:11px">${r.location || r.name}</div></td><td class="num">${gb(r.size)}</td><td>${status}</td>
+      <td style="text-align:right">${r.local_only ? `<button class="btn" ${busy ? "disabled" : ""} onclick="uploadModel('${r.name}')">Upload to S3</button>` : ""}
+      ${r.interrupted && !busy ? `<button class="btn primary" onclick="startDownload('${r.repo_id}')">Resume</button>` : ""}
+      <button class="btn primary" ${r.complete && !r.serving ? "" : "disabled"} onclick="quickServe('${r.name}')">Run in vLLM</button>
+      <button class="btn danger" ${r.serving || busy ? "disabled" : ""} onclick="delModel('${r.name}')">Delete</button></td></tr>`; }).join("")}</table>`;
+  const sel = $("#s-model"), cur = sel.value;
+  sel.innerHTML = rows.filter(r => r.complete).map(r => `<option value="${r.name}">${r.repo_id}</option>`).join("");
+  if (cur) sel.value = cur;
+  if (rows.some(r => r.download && ["downloading", "uploading"].includes(r.download.state)) && $("#models").classList.contains("active")) { clearTimeout(loadModels._t); loadModels._t = setTimeout(loadModels, 2000); }
+}
+async function delModel(name) {
+  if (!confirm(`Delete ${name} from s3://${(window._cfg || {}).s3_bucket || "models"}? This cannot be undone.`)) return;
+  try { await api("/api/models/" + encodeURIComponent(name), {method: "DELETE"}); loadModels(); } catch (e) { toast(e.message); }
+}
+async function uploadModel(name) {
+  try { await api("/api/models/" + encodeURIComponent(name) + "/upload", {method: "POST"}); toast("Uploading " + name + " to S3"); loadModels(); } catch (e) { toast(e.message); }
+}
+function quickServe(name) { document.querySelector('nav button[data-tab="serving"]').click(); setTimeout(() => { $("#s-model").value = name; updateLimits(true); }, 300); }
+
+// ---------------------------------------------------------------- serving
+async function loadServing() {
+  await loadModels();
+  try {
+    const s = await api("/api/serve/status"), dep = s.deployment;
+    // fill the form from the running deployment once; afterwards the refresh never touches the user's choices
+    if (!loadServing._init) { loadServing._init = true;
+      if (dep && dep.model_dir) { const o = dep.options || {}; $("#s-model").value = dep.model_dir;
+        $("#s-gmu").value = o.gpu_memory_utilization ?? .30; $("#s-mml").value = o.max_model_len ?? 16384; $("#s-cpu").value = o.kv_cpu_gb ?? 4; $("#s-disk").value = (o.kv_disk_gb ?? 40) > 0 ? "40" : "0"; $("#s-eager").checked = !!o.enforce_eager; $("#s-lmode").value = o.lmcache_mode || "inprocess"; }
+      updateLimits(!(dep && dep.model_dir)); }
+    const worker = s.pods.find(p => p.name.includes("worker"));
+    const ready = worker && worker.ready && s.api_models && s.api_models.length;
+    const stg = s.staging;
+    let stgHtml = "";
+    if (stg && stg.state === "deploying") stgHtml = `<div style="margin-top:8px"><span class="status warning">stopping the current model and starting ${stg.repo_id}</span></div>`;
+    else if (stg && stg.state === "failed") stgHtml = `<div style="margin-top:8px"><span class="status critical">preparing ${stg.repo_id} failed</span> <span class="muted">${stg.error || ""}</span></div>`;
+    $("#serve-summary").innerHTML = stgHtml + (!dep ? '<span class="status">No model deployed</span>' :
+      `<div><b>${dep.repo_id}</b></div><div class="muted">${dep.model_dir}</div><div style="margin-top:6px">${ready ? '<span class="status good">serving — OpenAI API ready</span>' : `<span class="status warning">starting: ${!worker ? "creating pods" : worker.state === "PodInitializing" || worker.phase === "Pending" ? "fetching config and tokenizer from S3" : worker.state === "Running" ? "streaming weights from S3 and warming up (see log)" : (worker.state || worker.phase)}</span>`}</div>
+       <div class="muted" style="margin-top:6px">GPU share ${dep.options.gpu_memory_utilization} · context ${fmt(dep.options.max_model_len)} · ${dep.options.hybrid ? "KV offload off (hybrid Mamba model; LMCache unsupported)" : `LMCache CPU ${dep.options.kv_cpu_gb} GB · Scale tier ${dep.options.kv_disk_gb > 0 ? "on" : "off"}`}</div>`);
+    $("#pods").innerHTML = s.pods.length ? `<table><tr><th>Pod</th><th>State</th><th class="num">Restarts</th></tr>${s.pods.map(p => `<tr><td>${p.name}</td><td><span class="status ${p.ready ? "good" : p.state && /Err|Crash|Fail|Terminated/.test(p.state) ? "critical" : "warning"}">${p.ready ? "Ready" : (p.state || p.phase)}</span></td><td class="num">${p.restarts}</td></tr>`).join("")}</table>` : '<div class="card muted">No pods</div>';
+    const logs = $("#logs"), atBottom = logs.scrollTop + logs.clientHeight >= logs.scrollHeight - 20;
+    logs.textContent = s.logs || "–"; if (atBottom) logs.scrollTop = logs.scrollHeight;
+    const host = location.hostname;
+    $("#endpoints").innerHTML = `<div>OpenAI-compatible API (Dynamo frontend): <code>http://${host}:30800/v1</code></div>
+      <div style="margin-top:4px">Open WebUI chat: <a href="http://${host}:30300" target="_blank" rel="noopener">http://${host}:30300</a></div>
+      <div class="muted" style="margin-top:4px">Models reported by the API: ${s.api_models ? s.api_models.join(", ") || "none" : "API not reachable yet"}</div>`;
+  } catch (e) { $("#serve-summary").textContent = e.message; }
+  if ($("#serving").classList.contains("active")) { clearTimeout(loadServing._t); loadServing._t = setTimeout(loadServing, 4000); }
+}
+// ---- safe GPU share per model (server computes it from the weights and node memory)
+let LIMITS = null;
+async function updateLimits(applyRecommended) {
+  const name = $("#s-model").value, hint = $("#s-gmu-hint"), inp = $("#s-gmu");
+  if (!name) { LIMITS = null; hint.textContent = "download a model first"; return checkGmu(); }
+  try {
+    const l = await api(`/api/models/${encodeURIComponent(name)}/limits?kv_cpu_gb=${+$("#s-cpu").value || 0}&max_model_len=${+$("#s-mml").value || 0}&lmcache_mode=${$("#s-lmode").value}`);
+    if ($("#s-model").value !== name) return;  // selection changed meanwhile
+    LIMITS = l; inp.min = l.min; inp.max = l.max;
+    if (!l.fits) hint.innerHTML = `<span class="status critical">does not fit at this context</span> weights ${l.weights_gib} GiB + KV ${l.kv_needed_gib} GiB need ≥ ${l.min}, at most ${l.max} is safe`
+        + (l.max_context_at_max_share ? ` · lower the context to ≤ ${fmt(l.max_context_at_max_share)}` : "");
+    else {
+      if (applyRecommended) { inp.value = l.recommended; if (l.eager_recommended) $("#s-eager").checked = true; }
+      hint.innerHTML = `safe range <b>${l.min}–${l.max}</b> · recommended ${l.recommended} · weights ${l.weights_gib} GiB of ${l.total_gib} GiB`
+        + (l.kv_per_token_kib && l.context ? ` · a full ${fmt(l.context)}-token request needs ${l.kv_needed_gib} GiB KV` : "")
+        + (l.hybrid && !l.lmcache_gb_counted ? " · hybrid model: LMCache only in server mode" : l.lmcache_gb_counted ? ` · incl. LMCache ${l.lmcache_gb_counted} GB` : "");
+    }
+  } catch (e) { LIMITS = null; hint.textContent = "safe range unavailable: " + e.message; }
+  checkGmu();
+}
+function checkGmu() {
+  const v = +$("#s-gmu").value, l = LIMITS, ok = !!l && l.fits && v >= l.min && v <= l.max;
+  $("#s-gmu").style.outline = l && !ok ? "2px solid var(--critical, #d03b3b)" : "";
+  $("#btn-serve").disabled = !ok;
+  $("#btn-serve").title = !l ? "checking safe GPU share…" : !l.fits ? "model does not fit on this node" : ok ? "" : `GPU share must be ${l.min}–${l.max} for this context length`;
+  return ok;
+}
+$("#s-model").addEventListener("change", () => updateLimits(true));
+$("#s-cpu").addEventListener("change", () => updateLimits(false));
+$("#s-mml").addEventListener("change", () => updateLimits(false));
+$("#s-lmode").addEventListener("change", () => updateLimits(false));
+$("#s-gmu").addEventListener("input", checkGmu);
+
+$("#btn-serve").onclick = async () => {
+  if (!checkGmu()) return toast(LIMITS ? `GPU share must be between ${LIMITS.min} and ${LIMITS.max} for this model` : "Checking the safe GPU share…", 6000);
+  const body = {name: $("#s-model").value, gpu_memory_utilization: +$("#s-gmu").value, max_model_len: +$("#s-mml").value,
+    kv_cpu_gb: +$("#s-cpu").value, kv_disk_gb: +$("#s-disk").value, lmcache_mode: $("#s-lmode").value, enforce_eager: $("#s-eager").checked};
+  if (!body.name) return toast("Download a model first");
+  try { const r = await api("/api/serve", {method: "POST", body: JSON.stringify(body)}); toast("Caching " + body.name + " from S3, then starting it — this can take a few minutes" + (r.hybrid ? " (hybrid model: KV offload off)" : ""), 7000); loadServing(); }
+  catch (e) { toast("Deploy failed: " + e.message, 7000); }
+};
+$("#btn-stop").onclick = async () => { if (!confirm("Stop serving and free the GPU?")) return; await api("/api/serve/stop", {method: "POST"}); toast("Stopping"); loadServing(); };
+
+// ---------------------------------------------------------------- settings
+async function loadToken() { const t = await api("/api/hf/token");
+  $("#tok-state").innerHTML = t.set ? (t.valid ? `<span class="status good">Token saved — signed in as <b>${t.user}</b></span>` : '<span class="status warning">Token saved but not valid</span>') : '<span class="status">No token — public models only</span>'; }
+$("#btn-tok").onclick = async () => { try { const r = await api("/api/hf/token", {method: "POST", body: JSON.stringify({token: $("#tok").value})}); $("#tok").value = ""; toast("Token saved for " + r.user); loadToken(); } catch (e) { toast(e.message); } };
+$("#btn-tok-del").onclick = async () => { await api("/api/hf/token", {method: "DELETE"}); loadToken(); };
+$("#btn-kvc-all").onclick = () => clearKv("");
+$("#btn-kvc-refresh").onclick = loadKvCache;
+
+$("#btn-search").onclick = search; $("#q").onkeydown = (e) => { if (e.key === "Enter") search(); };
+$("#btn-info").onclick = () => checkModel($("#repo").value.trim()); $("#repo").onkeydown = (e) => { if (e.key === "Enter") checkModel($("#repo").value.trim()); };
+window.addEventListener("resize", () => CHARTS.forEach(drawChart));
+api("/api/config").then(c => { window._cfg = c; $("#store-path").textContent = `${c.model_store} on ${c.s3_endpoint} · streamed into vLLM with the Run:ai Model Streamer`; }).catch(() => {});
+buildCharts(); refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

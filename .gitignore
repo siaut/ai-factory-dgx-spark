@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+*.secret.yaml
+*-secret.yaml
+!k8s/05-s3-secret.example.yaml
+access.txt

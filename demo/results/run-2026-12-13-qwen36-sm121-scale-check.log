@@ -1,0 +1,47 @@
+model nvidia/Qwen3.6-35B-A3B-NVFP4; 8 documents of 20000 characters; KV files on Scale: 0
+
+1) first time: computed on the GPU, LMCache writes the KV to Scale
+  csv           4041 tok  TTFT  0.68 s  Scale +3 files (249 MiB)
+  textwrap      4750 tok  TTFT  0.76 s  Scale +4 files (332 MiB)
+  heapq         5631 tok  TTFT  0.92 s  Scale +5 files (415 MiB)
+  queue         2654 tok  TTFT  0.40 s  Scale +2 files (166 MiB)
+  statistics    5881 tok  TTFT  0.93 s  Scale +5 files (415 MiB)
+  fractions     5311 tok  TTFT  0.82 s  Scale +4 files (332 MiB)
+  random        5000 tok  TTFT  0.77 s  Scale +4 files (332 MiB)
+  copy          2259 tok  TTFT  0.37 s  Scale +2 files (166 MiB)
+
+2) restarting the vLLM worker (GPU cache and LMCache CPU tier are emptied)
+
+3) same prompts again: KV can only come from Scale
+  csv          TTFT  0.20 s  tokens loaded from Scale  3264
+  textwrap     TTFT  0.17 s  tokens loaded from Scale  4352
+  heapq        TTFT  0.15 s  tokens loaded from Scale  5440
+  queue        TTFT  0.15 s  tokens loaded from Scale  2176
+  statistics   TTFT  0.18 s  tokens loaded from Scale  5440
+  fractions    TTFT  0.22 s  tokens loaded from Scale  4352
+  random       TTFT  0.19 s  tokens loaded from Scale  4352
+  copy         TTFT  0.11 s  tokens loaded from Scale  2176
+
+4) answers: from Scale vs. first computation vs. fresh (different system prompt, nothing reused)
+  csv          IDENTICAL  scale: 'The main purpose of this file is to provide a module for reading, writ'
+                          fresh: 'The main purpose of this file is to provide classes and functions for '
+  textwrap     IDENTICAL  scale: 'The main purpose of this file is to provide text wrapping and filling '
+                          fresh: 'The main purpose of this file is to provide text wrapping and filling '
+  heapq        DIFFERS  scale: 'The main purpose of this file is to implement the heap queue algorithm'
+                          first: 'The main purpose of this file is to implement the heap queue algorithm'
+                          fresh: 'The main purpose of this file is to implement the heap queue algorithm'
+  queue        IDENTICAL  scale: 'The main purpose of this file is to provide a multi-producer, multi-co'
+                          fresh: 'The main purpose of this file is to implement a multi-producer, multi-'
+  statistics   DIFFERS  scale: 'The main purpose of this file is to provide a module with functions fo'
+                          first: 'The main purpose of this file is to provide a module for calculating b'
+                          fresh: 'The main purpose of this file is to provide a module with functions fo'
+  fractions    IDENTICAL  scale: 'The main purpose of this file is to implement the `Fraction` class, wh'
+                          fresh: 'The main purpose of this file is to implement the `Fraction` class, wh'
+  random       DIFFERS  scale: 'The main purpose of this file is to provide random variable generators'
+                          first: 'The main purpose of this file is to provide a module for generating ra'
+                          fresh: 'The main purpose of this file is to provide a module for generating ra'
+  copy         IDENTICAL  scale: 'The main purpose of this file is to provide generic shallow and deep c'
+                          fresh: 'The main purpose of this file is to provide generic shallow and deep c'
+
+5/8 answers from Scale identical to the first computation; 31552 tokens of KV loaded from Scale in step 3
+results written to results/run-2026-12-13-qwen36-sm121-scale-check.json

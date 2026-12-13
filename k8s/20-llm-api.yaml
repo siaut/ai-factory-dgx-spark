@@ -1,0 +1,16 @@
+# OpenAI-compatible API of the Dynamo frontend, exposed on the node: http://<dgx01>:30800/v1
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-api
+  namespace: aifactory
+spec:
+  type: NodePort
+  selector:
+    nvidia.com/dynamo-component-type: frontend
+    nvidia.com/dynamo-graph-deployment-name: llm
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      nodePort: 30800

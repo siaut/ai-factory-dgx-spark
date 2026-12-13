@@ -1,0 +1,58 @@
+{
+ "model": "nvidia/Qwen3.6-35B-A3B-NVFP4",
+ "time": "2026-12-13 20:15:51",
+ "rows": [
+  {
+   "step": "1 cold",
+   "question": "What is the main purpose of this module? Answer in one sentence.",
+   "prompt_tokens": 19749,
+   "ttft_s": 3.48,
+   "gpu_cache_hit_tokens": 0,
+   "lmcache_hit_tokens": 0,
+   "scale_files_added": 18,
+   "scale_bytes_added": 1566720000,
+   "answer": "The main purpose of the `pydoc` module is to generate Python documentation in HTML or text",
+   "fresh_answer": "The main purpose of the `pydoc` module is to generate Python documentation in HTML or text",
+   "answer_matches_fresh": true
+  },
+  {
+   "step": "2 gpu-hit",
+   "question": "Name one function defined in it. Answer in one sentence.",
+   "prompt_tokens": 19747,
+   "ttft_s": 0.13,
+   "gpu_cache_hit_tokens": 19584,
+   "lmcache_hit_tokens": 0,
+   "scale_files_added": 0,
+   "scale_bytes_added": 0,
+   "answer": "One function defined in the file is `pathdirs`, which converts `sys.path` into a list of a",
+   "fresh_answer": "One function defined in the file is `pathdirs`, which converts `sys.path` into a list of a",
+   "answer_matches_fresh": true
+  },
+  {
+   "step": "3 lmcache",
+   "question": "Name one class defined in it. Answer in one sentence.",
+   "prompt_tokens": 19747,
+   "ttft_s": 3.54,
+   "gpu_cache_hit_tokens": 0,
+   "lmcache_hit_tokens": 19584,
+   "scale_files_added": 0,
+   "scale_bytes_added": 0,
+   "answer": "One class defined in the file is `HTMLDoc`.",
+   "fresh_answer": "One class defined in the file is `HTMLDoc`.",
+   "answer_matches_fresh": true
+  },
+  {
+   "step": "4 scale-hit",
+   "question": "Which standard modules does it import? Answer in one sentence.",
+   "prompt_tokens": 19747,
+   "ttft_s": 2.63,
+   "gpu_cache_hit_tokens": 0,
+   "lmcache_hit_tokens": 19584,
+   "scale_files_added": 0,
+   "scale_bytes_added": 0,
+   "answer": "The script imports the following standard modules: `__future__`, `builtins`, `importlib._b",
+   "fresh_answer": "It imports `__future__`, `builtins`, `importlib._bootstrap`, `importlib._bootstrap_externa",
+   "answer_matches_fresh": false
+  }
+ ]
+}

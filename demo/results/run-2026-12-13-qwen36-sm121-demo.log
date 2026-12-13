@@ -1,0 +1,48 @@
+model nvidia/Qwen3.6-35B-A3B-NVFP4; document pydoc; KV files on Scale before: 59
+
+   ... warm-up done in 1 s
+1 cold         19749 tok  TTFT   3.48 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+2 gpu-hit      19747 tok  TTFT   0.13 s   GPU-cache hit  19584   LMCache hit      0   Scale +0 files (+0.00 GiB)
+   ... sending 24 other long documents to push the first one out of the GPU cache
+  filler 1     19994 tok  TTFT   3.15 s   GPU-cache hit   2176   LMCache hit      0   Scale +16 files (+1.30 GiB)
+  filler 2     17980 tok  TTFT   3.10 s   GPU-cache hit      0   LMCache hit      0   Scale +16 files (+1.30 GiB)
+  filler 3     19055 tok  TTFT   3.30 s   GPU-cache hit      0   LMCache hit      0   Scale +17 files (+1.38 GiB)
+  filler 4     17168 tok  TTFT   2.93 s   GPU-cache hit      0   LMCache hit      0   Scale +15 files (+1.22 GiB)
+  filler 5     19979 tok  TTFT   3.51 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+  filler 6     20803 tok  TTFT   3.69 s   GPU-cache hit      0   LMCache hit      0   Scale +19 files (+1.54 GiB)
+  filler 7     21937 tok  TTFT   3.92 s   GPU-cache hit      0   LMCache hit      0   Scale +20 files (+1.62 GiB)
+  filler 8     20326 tok  TTFT   3.54 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+  filler 9     18955 tok  TTFT   3.29 s   GPU-cache hit      0   LMCache hit      0   Scale +17 files (+1.38 GiB)
+  filler 10    18647 tok  TTFT   3.26 s   GPU-cache hit      0   LMCache hit      0   Scale +17 files (+1.38 GiB)
+  filler 11    21055 tok  TTFT   3.73 s   GPU-cache hit      0   LMCache hit      0   Scale +19 files (+1.54 GiB)
+  filler 12    20109 tok  TTFT   3.54 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+  filler 13    19999 tok  TTFT   3.49 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+  filler 14    17985 tok  TTFT   3.13 s   GPU-cache hit      0   LMCache hit      0   Scale +16 files (+1.30 GiB)
+  filler 15    19060 tok  TTFT   3.31 s   GPU-cache hit      0   LMCache hit      0   Scale +17 files (+1.38 GiB)
+  filler 16    17173 tok  TTFT   2.93 s   GPU-cache hit      0   LMCache hit      0   Scale +15 files (+1.22 GiB)
+  filler 17    19984 tok  TTFT   3.53 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+  filler 18    20808 tok  TTFT   3.71 s   GPU-cache hit      0   LMCache hit      0   Scale +19 files (+1.54 GiB)
+  filler 19    21942 tok  TTFT   3.93 s   GPU-cache hit      0   LMCache hit      0   Scale +20 files (+1.62 GiB)
+  filler 20    20331 tok  TTFT   3.57 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+  filler 21    18960 tok  TTFT   3.30 s   GPU-cache hit      0   LMCache hit      0   Scale +17 files (+1.38 GiB)
+  filler 22    18652 tok  TTFT   3.28 s   GPU-cache hit      0   LMCache hit      0   Scale +17 files (+1.38 GiB)
+  filler 23    21060 tok  TTFT   3.75 s   GPU-cache hit      0   LMCache hit      0   Scale +19 files (+1.54 GiB)
+  filler 24    20114 tok  TTFT   3.53 s   GPU-cache hit      0   LMCache hit      0   Scale +18 files (+1.46 GiB)
+3 lmcache      19747 tok  TTFT   3.54 s   GPU-cache hit      0   LMCache hit  19584   Scale +0 files (+0.00 GiB)
+   ... restarting the vLLM worker pod (GPU cache and LMCache CPU tier are lost)
+   ... worker back after 282 s
+   ... warm-up done in 1 s
+4 scale-hit    19747 tok  TTFT   2.63 s   GPU-cache hit      0   LMCache hit  19584   Scale +0 files (+0.00 GiB)
+
+answers (cached KV vs. fresh computation with a different system prompt, nothing reused):
+  1 cold       same  cached: 'The main purpose of the `pydoc` module is to generate Python documenta'
+                       fresh:  'The main purpose of the `pydoc` module is to generate Python documenta'
+  2 gpu-hit    same  cached: 'One function defined in the file is `pathdirs`, which converts `sys.pa'
+                       fresh:  'One function defined in the file is `pathdirs`, which converts `sys.pa'
+  3 lmcache    same  cached: 'One class defined in the file is `HTMLDoc`.'
+                       fresh:  'One class defined in the file is `HTMLDoc`.'
+  4 scale-hit  differs  cached: 'The script imports the following standard modules: `__future__`, `buil'
+                       fresh:  'It imports `__future__`, `builtins`, `importlib._bootstrap`, `importli'
+some answers differ: wording differences are normal; an answer about another document or garbled text is corrupted KV
+
+results written to results/run-2026-12-13-qwen36-sm121-demo.json
