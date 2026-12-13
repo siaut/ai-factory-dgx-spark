@@ -18,7 +18,7 @@ A single-node AI factory on an NVIDIA DGX Spark (GB10, arm64):
 
 | Layer | Component |
 |---|---|
-| Hardware | NVIDIA DGX Spark: GB10, 121 GB unified memory, arm64 |
+| Hardware | NVIDIA DGX Spark: GB10, 128 GB unified memory, arm64 |
 | Storage | IBM Storage Scale 6.0.1.2: CES S3 model store and file-system KV tier |
 | Kubernetes | k3s v1.37.3, NVIDIA device plugin 0.20.2 |
 | Inference | NVIDIA Dynamo 1.7.1, vLLM 0.33.0 |
